@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "config": {
+      ".read": false,
+      ".write": false
+    },
+    "keys": {
+      "$room": {
+        ".write": "!data.exists() && $room.matches(/^[A-Z2-9]{8}$/)",
+        ".validate": "newData.isString() && newData.val() === root.child('config').child('pass').val()"
+      }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Z2-9]{8}$/)",
+        ".validate": "root.child('keys').child($room).exists()",
+        "meta": {
+          ".write": "!data.exists() && $room.matches(/^[A-Z2-9]{8}$/)",
+          ".validate": "(!data.exists() || (data.child('mode').val() === newData.child('mode').val() && data.child('hostUid').val() === newData.child('hostUid').val())) && newData.hasChildren(['mode', 'size', 'w', 'h', 'hostUid', 'state']) && newData.child('mode').isString() && newData.child('mode').val().matches(/^(battle|coop|guess)$/) && newData.child('w').isNumber() && newData.child('w').val() <= 48 && newData.child('h').isNumber() && newData.child('h').val() <= 48",
+          "state": {
+            ".write": "(data.val() === 'lobby' && newData.val() === 'playing') || (data.val() === 'playing' && (newData.val() === 'ended' || newData.val() === 'paused')) || (data.val() === 'paused' && (newData.val() === 'playing' || newData.val() === 'ended'))"
+          },
+          "startedAt": {
+            ".write": "!data.exists() && root.child('rooms').child($room).child('meta').child('state').val() === 'lobby'",
+            ".validate": "newData.isNumber()"
+          },
+          "endsAt": {
+            ".write": "newData.exists() && ((!data.exists() && root.child('rooms').child($room).child('meta').child('state').val() === 'lobby') || (root.child('rooms').child($room).child('meta').child('state').val() === 'paused' && newData.parent().child('state').val() === 'playing'))",
+            ".validate": "newData.isNumber()"
+          },
+          "leftMs": {
+            ".write": "newData.exists() && root.child('rooms').child($room).child('meta').child('state').val() === 'playing' && newData.parent().child('state').val() === 'paused'",
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "image": {
+          ".write": "!data.exists()",
+          ".validate": "newData.isString() && newData.val().length < 400000"
+        },
+        "cells": {
+          "$cell": {
+            ".write": "newData.exists() && root.child('rooms').child($room).child('meta').child('state').val() === 'playing' && (root.child('rooms').child($room).child('meta').child('mode').val() !== 'battle' || !data.exists() || data.child('u').val() === newData.child('u').val() || (newData.child('h').val() === 'r' && data.child('h').val() === 's') || (newData.child('h').val() === 's' && data.child('h').val() === 'p') || (newData.child('h').val() === 'p' && data.child('h').val() === 'r'))",
+            ".validate": "$cell.matches(/^[0-9]{1,2}_[0-9]{1,2}$/) && newData.child('u').isString() && newData.child('u').val().length <= 32 && newData.child('t').isNumber() && (root.child('rooms').child($room).child('meta').child('mode').val() !== 'battle' || newData.child('h').exists()) && (!newData.child('h').exists() || newData.child('h').val().matches(/^[rsp]$/)) && (!newData.child('c').exists() || (newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() < 16))"
+          }
+        },
+        "players": {
+          "$uid": {
+            ".write": true,
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 20"
+          }
+        },
+        "events": {
+          "$ev": {
+            ".write": "!data.exists()",
+            ".validate": "newData.hasChildren(['t', 'u', 'x', 'y', 'r'])"
+          }
+        },
+        "guesses": {
+          "$uid": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['tries', 'correct', 'score'])"
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
